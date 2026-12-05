@@ -1,0 +1,11 @@
+# Production checklist
+- [ ] Implement password reset delivery and token workflow
+- [ ] Add formal DB migrations
+- [ ] Complete Hindi localization for every UI string
+- [ ] Implement guardian consent and age-appropriate onboarding
+- [ ] Add security headers/CSP and admin CSRF hardening
+- [ ] Run full automated and manual security tests
+- [ ] Verify backup/restore and retention policies
+- [ ] Configure real AI provider and test billing/quotas
+- [ ] Verify Render plan, persistence and database terms
+- [ ] Independent privacy/legal review before onboarding minors
