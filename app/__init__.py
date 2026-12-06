@@ -1,5 +1,6 @@
+
 import os
-from flask import Flask, jsonify, request, redirect, url_for
+from flask import Flask, jsonify, request, redirect, url_for, render_template
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
@@ -15,8 +16,17 @@ limiter = Limiter(
     default_limits=["300 per hour"]
 )
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    app = Flask(
+        __name__,
+        instance_relative_config=True,
+        template_folder=os.path.join(BASE_DIR, "templates"),
+        static_folder=os.path.join(BASE_DIR, "static"),
+        static_url_path="/static"
+    )
+
     app.config.from_object("app.config.Config")
 
     if test_config:
@@ -26,7 +36,10 @@ def create_app(test_config=None):
 
     if app.config.get("TRUST_PROXY"):
         app.wsgi_app = ProxyFix(
-            app.wsgi_app, x_for=1, x_proto=1, x_host=1
+            app.wsgi_app,
+            x_for=1,
+            x_proto=1,
+            x_host=1
         )
 
     db.init_app(app)
@@ -50,8 +63,6 @@ def create_app(test_config=None):
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(Student, int(user_id))
-
-    from flask import render_template
 
     @app.get("/")
     def landing():
