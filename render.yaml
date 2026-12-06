@@ -1,7 +1,9 @@
+
 services:
   - type: web
     name: ai-study-agent
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT run:app
     healthCheckPath: /api/health
@@ -24,6 +26,8 @@ services:
         value: https://api.openai.com/v1
       - key: ADMIN_SETUP_TOKEN
         generateValue: true
+
 databases:
   - name: ai-study-agent-db
     plan: free
+    
