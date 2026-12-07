@@ -1,4 +1,173 @@
-{% extends "base.html" %}{% block content %}<section class="hero"><p class="eyebrow">YOUR PERSONAL STUDY PARTNER</p><h1>Hello, {{ student.display_name|e }} 👋</h1><p>Ask questions, understand concepts, and learn at your own pace.</p></section>
-<section class="grid"><article class="panel"><h2>My AI Teacher</h2><p>Get patient, step-by-step explanations tailored to your class.</p><a class="button" href="#tutor">Ask a doubt</a></article><article class="panel"><h2>Academic profile</h2><p>Set your board, class, stream, subjects and language.</p><a href="#profile">Update profile</a></article></section>
-<section class="panel" id="profile"><h2>Academic profile</h2><form id="profile-form"><label>Board<select name="board" id="board"></select></label><label>Class<select name="class_level"><option>9</option><option>10</option><option>11</option><option>12</option></select></label><label>Stream<select name="stream"><option value="">Not applicable</option><option>Science</option><option>Commerce</option><option>Humanities/Arts</option></select></label><label>Academic session<input name="academic_session" placeholder="2026-27"></label><label>Language<select name="language"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Subjects (comma separated)<input name="subjects" placeholder="Mathematics, Physics"></label><button>Save profile</button><p id="profile-result" role="status"></p></form></section>
-<section class="panel" id="tutor"><h2>AI Tutor</h2><label>Teaching mode<select id="mode"><option value="teacher">Explain like a teacher</option><option value="step">Step-by-step solution</option><option value="simple">Simple language</option><option value="exam">Exam-oriented answer</option><option value="concept">Concept learning</option><option value="practice">Practice with me</option><option value="quiz">Ask me questions</option><option value="revision">Quick revision</option><option value="compare">Compare concepts</option><option value="examples">Give examples</option></select></label><label>Your question<textarea id="question" rows="4" maxlength="5000" placeholder="What would you like to understand?"></textarea></label><button id="ask">Ask AI Teacher</button><div id="answer" class="answer" aria-live="polite"></div></section>{% endblock %}
+
+{% extends "base.html" %}
+{% block content %}
+<section class="dashboard-hero">
+  <div>
+    <p class="eyebrow" data-i18n="dashboardEyebrow">YOUR PERSONAL STUDY SPACE</p>
+    <h1><span data-i18n="hello">Hello</span>, {{ student.display_name|e }} 👋</h1>
+    <p class="hero-copy" data-i18n="heroCopy">Your learning journey, organised in one place. What would you like to learn today?</p>
+  </div>
+  <div class="hero-mark" aria-hidden="true">✦</div>
+</section>
+
+<section class="welcome-strip">
+  <div>
+    <strong data-i18n="keepLearning">Small steps. Big progress.</strong>
+    <p data-i18n="keepLearningText">Learn at your own pace with your personal AI study partner.</p>
+  </div>
+  <a class="button button-light" href="#tutor" data-i18n="askDoubt">Ask a doubt →</a>
+</section>
+
+<section class="section-heading">
+  <div>
+    <p class="eyebrow" data-i18n="workspace">YOUR WORKSPACE</p>
+    <h2 data-i18n="learningTools">Learning tools</h2>
+  </div>
+</section>
+
+<section class="tool-grid">
+  <article class="tool-card tool-primary">
+    <div class="tool-icon">✦</div>
+    <p class="tool-tag" data-i18n="availableNow">AVAILABLE NOW</p>
+    <h3 data-i18n="aiTeacher">AI Teacher</h3>
+    <p data-i18n="aiTeacherDesc">Ask questions and get clear, step-by-step explanations.</p>
+    <a class="button" href="#tutor" data-i18n="startLearning">Start learning</a>
+  </article>
+
+  <article class="tool-card">
+    <div class="tool-icon">▤</div>
+    <p class="tool-tag" data-i18n="personalise">PERSONALISE</p>
+    <h3 data-i18n="academicProfile">Academic profile</h3>
+    <p data-i18n="academicDesc">Choose your board, class, stream, subjects and language.</p>
+    <a class="text-link" href="#profile" data-i18n="editProfile">Edit profile →</a>
+  </article>
+
+  <article class="tool-card tool-muted">
+    <div class="tool-icon">✎</div>
+    <p class="tool-tag" data-i18n="comingSoon">COMING SOON</p>
+    <h3 data-i18n="smartNotes">Smart notes</h3>
+    <p data-i18n="smartNotesDesc">Turn difficult chapters into easy-to-revise notes.</p>
+    <span class="muted-label" data-i18n="inDevelopment">In development</span>
+  </article>
+
+  <article class="tool-card tool-muted">
+    <div class="tool-icon">◎</div>
+    <p class="tool-tag" data-i18n="comingSoon">COMING SOON</p>
+    <h3 data-i18n="practiceTests">Practice tests</h3>
+    <p data-i18n="practiceDesc">Prepare with topic-wise questions and MCQs.</p>
+    <span class="muted-label" data-i18n="inDevelopment">In development</span>
+  </article>
+</section>
+
+<section class="panel profile-panel" id="profile">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow" data-i18n="yourDetails">YOUR DETAILS</p>
+      <h2 data-i18n="academicProfile">Academic profile</h2>
+      <p data-i18n="profileHint">Set your academic details so your study experience can be more relevant.</p>
+    </div>
+    <span class="heading-icon">▤</span>
+  </div>
+
+  <form id="profile-form" class="profile-form">
+    <label>
+      <span data-i18n="board">Board</span>
+      <select name="board" id="board" required>
+        <option value="">Select board</option>
+      </select>
+    </label>
+
+    <label>
+      <span data-i18n="classLabel">Class</span>
+      <select name="class_level" required>
+        <option value="9">9</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+      </select>
+    </label>
+
+    <label>
+      <span data-i18n="stream">Stream</span>
+      <select name="stream">
+        <option value="">Not applicable</option>
+        <option>Science</option>
+        <option>Commerce</option>
+        <option>Humanities/Arts</option>
+      </select>
+    </label>
+
+    <label>
+      <span data-i18n="session">Academic session</span>
+      <input name="academic_session" placeholder="2026-27" maxlength="20">
+    </label>
+
+    <label>
+      <span data-i18n="preferredLanguage">Preferred language</span>
+      <select name="language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </label>
+
+    <label class="full-field">
+      <span data-i18n="subjects">Subjects (comma separated)</span>
+      <input name="subjects" placeholder="Mathematics, Physics">
+    </label>
+
+    <div class="full-field form-footer">
+      <button type="submit" data-i18n="saveProfile">Save profile</button>
+      <p id="profile-result" role="status" aria-live="polite"></p>
+    </div>
+  </form>
+</section>
+
+<section class="panel tutor-panel" id="tutor">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow" data-i18n="readyToHelp">READY WHEN YOU ARE</p>
+      <h2 data-i18n="myAiTutor">My AI Tutor</h2>
+      <p data-i18n="tutorHint">Tell your AI teacher what you are learning or where you are stuck.</p>
+    </div>
+    <span class="heading-icon">✦</span>
+  </div>
+
+  <label>
+    <span data-i18n="teachingMode">Teaching mode</span>
+    <select id="mode">
+      <option value="teacher" data-i18n="modeTeacher">Explain like a teacher</option>
+      <option value="step" data-i18n="modeStep">Step-by-step solution</option>
+      <option value="simple" data-i18n="modeSimple">Simple language</option>
+      <option value="exam" data-i18n="modeExam">Exam-oriented answer</option>
+      <option value="concept" data-i18n="modeConcept">Concept learning</option>
+      <option value="practice" data-i18n="modePractice">Practice with me</option>
+      <option value="quiz" data-i18n="modeQuiz">Ask me questions</option>
+      <option value="revision" data-i18n="modeRevision">Quick revision</option>
+      <option value="compare" data-i18n="modeCompare">Compare concepts</option>
+      <option value="examples" data-i18n="modeExamples">Give examples</option>
+    </select>
+  </label>
+
+  <label>
+    <span data-i18n="yourQuestion">Your question</span>
+    <textarea id="question" rows="4" maxlength="5000"
+      data-i18n-placeholder="questionPlaceholder"
+      placeholder="What would you like to understand?"></textarea>
+  </label>
+
+  <button id="ask" type="button" data-i18n="askTeacher">Ask AI Teacher</button>
+  <div id="answer" class="answer" aria-live="polite"></div>
+</section>
+
+<section class="panel recent-panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow" data-i18n="learningHistory">LEARNING HISTORY</p>
+      <h2 data-i18n="recentChats">Recent AI Tutor chats</h2>
+    </div>
+  </div>
+  <div id="recent-conversations" class="recent-list">
+    <p class="subtle" data-i18n="historyLoading">Loading your recent activity…</p>
+  </div>
+</section>
+{% endblock %}
