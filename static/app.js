@@ -1,7 +1,114 @@
 
-const csrfToken = document.querySelector(
-  'meta[name="csrf-token"]'
-)?.content || "";
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+const translations = {
+  en: {
+    languageLabel:"Language", dashboardNav:"Dashboard", logout:"Logout",
+    login:"Login", getStarted:"Get started", footerText:"Learn with understanding",
+    dashboardEyebrow:"YOUR PERSONAL STUDY SPACE", hello:"Hello",
+    heroCopy:"Your learning journey, organised in one place. What would you like to learn today?",
+    keepLearning:"Small steps. Big progress.",
+    keepLearningText:"Learn at your own pace with your personal AI study partner.",
+    askDoubt:"Ask a doubt →", workspace:"YOUR WORKSPACE", learningTools:"Learning tools",
+    availableNow:"AVAILABLE NOW", aiTeacher:"AI Teacher",
+    aiTeacherDesc:"Ask questions and get clear, step-by-step explanations.",
+    startLearning:"Start learning", personalise:"PERSONALISE",
+    academicProfile:"Academic profile",
+    academicDesc:"Choose your board, class, stream, subjects and language.",
+    editProfile:"Edit profile →", comingSoon:"COMING SOON",
+    smartNotes:"Smart notes",
+    smartNotesDesc:"Turn difficult chapters into easy-to-revise notes.",
+    practiceTests:"Practice tests",
+    practiceDesc:"Prepare with topic-wise questions and MCQs.",
+    inDevelopment:"In development", yourDetails:"YOUR DETAILS",
+    profileHint:"Set your academic details so your study experience can be more relevant.",
+    board:"Board", classLabel:"Class", stream:"Stream",
+    session:"Academic session", preferredLanguage:"Preferred language",
+    subjects:"Subjects (comma separated)", saveProfile:"Save profile",
+    readyToHelp:"READY WHEN YOU ARE", myAiTutor:"My AI Tutor",
+    tutorHint:"Tell your AI teacher what you are learning or where you are stuck.",
+    teachingMode:"Teaching mode", modeTeacher:"Explain like a teacher",
+    modeStep:"Step-by-step solution", modeSimple:"Simple language",
+    modeExam:"Exam-oriented answer", modeConcept:"Concept learning",
+    modePractice:"Practice with me", modeQuiz:"Ask me questions",
+    modeRevision:"Quick revision", modeCompare:"Compare concepts",
+    modeExamples:"Give examples", yourQuestion:"Your question",
+    questionPlaceholder:"What would you like to understand?",
+    askTeacher:"Ask AI Teacher", learningHistory:"LEARNING HISTORY",
+    recentChats:"Recent AI Tutor chats",
+    historyLoading:"Loading your recent activity…",
+    noHistory:"No recent chats yet. Ask your AI Teacher a question to get started.",
+    profileSaved:"Profile saved.", thinking:"Thinking…",
+    enterQuestion:"Please enter a question.",
+    logoutError:"Could not log out. Please try again."
+  },
+
+  hi: {
+    languageLabel:"भाषा", dashboardNav:"डैशबोर्ड", logout:"लॉग आउट",
+    login:"लॉग इन", getStarted:"शुरू करें", footerText:"समझ के साथ सीखें",
+    dashboardEyebrow:"आपकी निजी स्टडी स्पेस", hello:"नमस्ते",
+    heroCopy:"आपकी पढ़ाई अब एक ही जगह। आज आप क्या सीखना चाहेंगे?",
+    keepLearning:"छोटे कदम, बड़ी प्रगति।",
+    keepLearningText:"अपने निजी AI स्टडी पार्टनर के साथ अपनी गति से सीखें।",
+    askDoubt:"सवाल पूछें →", workspace:"आपका वर्कस्पेस",
+    learningTools:"पढ़ाई के टूल", availableNow:"अभी उपलब्ध",
+    aiTeacher:"AI शिक्षक",
+    aiTeacherDesc:"सवाल पूछें और आसान, चरण-दर-चरण जवाब पाएँ।",
+    startLearning:"सीखना शुरू करें", personalise:"अपनी जानकारी भरें",
+    academicProfile:"शैक्षणिक प्रोफाइल",
+    academicDesc:"अपना बोर्ड, कक्षा, स्ट्रीम, विषय और भाषा चुनें।",
+    editProfile:"प्रोफाइल बदलें →", comingSoon:"जल्द आ रहा है",
+    smartNotes:"स्मार्ट नोट्स",
+    smartNotesDesc:"कठिन अध्यायों को आसान रिवीजन नोट्स में बदलें।",
+    practiceTests:"प्रैक्टिस टेस्ट",
+    practiceDesc:"विषय के अनुसार प्रश्नों और MCQ से तैयारी करें।",
+    inDevelopment:"विकास जारी है", yourDetails:"आपकी जानकारी",
+    profileHint:"अपनी पढ़ाई के अनुसार अनुभव पाने के लिए शैक्षणिक जानकारी भरें।",
+    board:"बोर्ड", classLabel:"कक्षा", stream:"स्ट्रीम",
+    session:"शैक्षणिक सत्र", preferredLanguage:"पसंदीदा भाषा",
+    subjects:"विषय (कॉमा से अलग करें)", saveProfile:"प्रोफाइल सेव करें",
+    readyToHelp:"जब चाहें, मैं तैयार हूँ", myAiTutor:"मेरा AI शिक्षक",
+    tutorHint:"बताएँ कि आप क्या पढ़ रहे हैं या कहाँ अटके हैं।",
+    teachingMode:"पढ़ाने का तरीका", modeTeacher:"शिक्षक की तरह समझाएँ",
+    modeStep:"चरण-दर-चरण हल", modeSimple:"आसान भाषा",
+    modeExam:"परीक्षा के अनुसार उत्तर", modeConcept:"अवधारणा समझें",
+    modePractice:"मेरे साथ अभ्यास करें", modeQuiz:"मुझसे सवाल पूछें",
+    modeRevision:"त्वरित रिवीजन", modeCompare:"तुलना करके समझाएँ",
+    modeExamples:"उदाहरण दें", yourQuestion:"आपका सवाल",
+    questionPlaceholder:"आप क्या समझना चाहते हैं?",
+    askTeacher:"AI शिक्षक से पूछें", learningHistory:"पढ़ाई का इतिहास",
+    recentChats:"हाल की AI Tutor चैट",
+    historyLoading:"आपकी हाल की गतिविधि लोड हो रही है…",
+    noHistory:"अभी कोई चैट नहीं है। शुरुआत करने के लिए AI शिक्षक से सवाल पूछें।",
+    profileSaved:"प्रोफाइल सेव हो गई।", thinking:"सोच रहा हूँ…",
+    enterQuestion:"कृपया अपना सवाल लिखें।",
+    logoutError:"लॉग आउट नहीं हो पाया। दोबारा कोशिश करें।"
+  }
+};
+
+let currentLanguage = localStorage.getItem("study-language") || "en";
+
+function applyLanguage(lang) {
+  currentLanguage = lang === "hi" ? "hi" : "en";
+  localStorage.setItem("study-language", currentLanguage);
+
+  document.documentElement.lang = currentLanguage;
+
+  const dict = translations[currentLanguage];
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const value = dict[el.dataset.i18n];
+    if (value) el.textContent = value;
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const value = dict[el.dataset.i18nPlaceholder];
+    if (value) el.placeholder = value;
+  });
+
+  const selector = document.querySelector("#site-language");
+  if (selector) selector.value = currentLanguage;
+}
 
 async function api(url, method = "GET", data = null) {
   const headers = {
@@ -12,154 +119,265 @@ async function api(url, method = "GET", data = null) {
     headers["X-CSRFToken"] = csrfToken;
   }
 
-  const opts = { method, headers };
+  const options = {
+    method,
+    headers,
+    credentials: "same-origin"
+  };
 
   if (data !== null) {
-    opts.body = JSON.stringify(data);
+    options.body = JSON.stringify(data);
   }
 
-  const r = await fetch(url, opts);
-  const j = await r.json().catch(() => ({
+  const response = await fetch(url, options);
+
+  const result = await response.json().catch(() => ({
     error: "Unexpected server response"
   }));
 
-  if (!r.ok) {
-    throw new Error(j.error || "Request failed");
+  if (!response.ok) {
+    throw new Error(result.error || "Request failed");
   }
 
-  return j;
+  return result;
 }
 
 function formData(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
+// Language switching
+document.addEventListener("DOMContentLoaded", () => {
+  applyLanguage(currentLanguage);
+
+  const languageSelector = document.querySelector("#site-language");
+
+  if (languageSelector) {
+    languageSelector.addEventListener("change", () => {
+      applyLanguage(languageSelector.value);
+    });
+  }
+
+  const profileLanguage = document.querySelector(
+    '#profile-form select[name="language"]'
+  );
+
+  if (profileLanguage) {
+    profileLanguage.addEventListener("change", () => {
+      applyLanguage(profileLanguage.value);
+    });
+  }
+});
+
+// Student logout
+const logoutButton = document.querySelector("#logout-button");
+
+if (logoutButton) {
+  logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+
+    try {
+      await api("/api/auth/logout", "POST", {});
+      location.replace("/login");
+    } catch (error) {
+      logoutButton.disabled = false;
+      alert(translations[currentLanguage].logoutError);
+    }
+  });
+}
+
+// Student registration
 const reg = document.querySelector("#register-form");
 
 if (reg) {
   reg.addEventListener("submit", async e => {
     e.preventDefault();
-    const out = document.querySelector("#result");
+
+    const output = document.querySelector("#result");
 
     try {
-      await api(
-        "/api/auth/register",
-        "POST",
-        formData(reg)
-      );
-      location.href = "/dashboard";
-    } catch (x) {
-      out.textContent = x.message;
+      await api("/api/auth/register", "POST", formData(reg));
+      location.replace("/dashboard");
+    } catch (error) {
+      if (output) output.textContent = error.message;
     }
   });
 }
 
+// Student login
 const login = document.querySelector("#login-form");
 
 if (login) {
   login.addEventListener("submit", async e => {
     e.preventDefault();
-    const out = document.querySelector("#result");
+
+    const output = document.querySelector("#result");
 
     try {
-      await api(
-        "/api/auth/login",
-        "POST",
-        formData(login)
-      );
-      location.href = "/dashboard";
-    } catch (x) {
-      out.textContent = x.message;
+      await api("/api/auth/login", "POST", formData(login));
+      location.replace("/dashboard");
+    } catch (error) {
+      if (output) output.textContent = error.message;
     }
   });
 }
 
+// Academic profile
 const profile = document.querySelector("#profile-form");
 
 if (profile) {
   (async () => {
     try {
-      const b = await api("/api/academics/boards");
+      const boardData = await api("/api/academics/boards");
+      const boardSelect = document.querySelector("#board");
 
-      document.querySelector("#board").innerHTML =
-        '<option value="">Select board</option>' +
-        b.boards.map(x =>
-          `<option value="${x.code}">${x.name}</option>`
-        ).join("");
+      if (boardSelect && Array.isArray(boardData.boards)) {
+        boardSelect.innerHTML = '<option value="">Select board</option>';
 
-      const p = await api("/api/student/profile");
-
-      for (const [k, v] of Object.entries(p)) {
-        const el = profile.elements[k];
-
-        if (el) {
-          el.value = Array.isArray(v)
-            ? v.join(", ")
-            : (v ?? "");
-        }
+        boardData.boards.forEach(board => {
+          const option = document.createElement("option");
+          option.value = board.code;
+          option.textContent = board.name;
+          boardSelect.appendChild(option);
+        });
       }
-    } catch (e) {}
+
+      const data = await api("/api/student/profile");
+
+      Object.entries(data).forEach(([key, value]) => {
+        const field = profile.elements[key];
+
+        if (field) {
+          field.value = Array.isArray(value)
+            ? value.join(", ")
+            : (value ?? "");
+        }
+      });
+
+      if (data.language) {
+        applyLanguage(data.language);
+      }
+
+    } catch (error) {
+      // Keep the form usable if profile data is temporarily unavailable.
+    }
   })();
 
   profile.addEventListener("submit", async e => {
     e.preventDefault();
 
-    const d = formData(profile);
-    d.class_level = Number(d.class_level);
-    d.subjects = d.subjects.split(",")
+    const data = formData(profile);
+
+    data.class_level = Number(data.class_level);
+
+    data.subjects = (data.subjects || "")
+      .split(",")
       .map(x => x.trim())
       .filter(Boolean);
 
     try {
-      await api("/api/student/profile", "PUT", d);
-      document.querySelector("#profile-result").textContent =
-        "Profile saved.";
-    } catch (x) {
-      document.querySelector("#profile-result").textContent =
-        x.message;
+      await api("/api/student/profile", "PUT", data);
+
+      const output = document.querySelector("#profile-result");
+
+      if (output) {
+        output.textContent = translations[currentLanguage].profileSaved;
+      }
+
+      applyLanguage(data.language || currentLanguage);
+
+    } catch (error) {
+      const output = document.querySelector("#profile-result");
+
+      if (output) {
+        output.textContent = error.message;
+      }
     }
   });
 }
 
+// AI Tutor
 const ask = document.querySelector("#ask");
 
 if (ask) {
   ask.addEventListener("click", async () => {
-    const q = document.querySelector("#question").value.trim();
-    const out = document.querySelector("#answer");
+    const question = document.querySelector("#question").value.trim();
+    const output = document.querySelector("#answer");
 
-    if (!q) {
-      out.textContent = "Please enter a question.";
+    if (!question) {
+      output.textContent = translations[currentLanguage].enterQuestion;
       return;
     }
 
     ask.disabled = true;
-    out.textContent = "Thinking…";
+    output.textContent = translations[currentLanguage].thinking;
 
     try {
-      const r = await api(
-        "/api/tutor/chat",
-        "POST",
-        {
-          message: q,
-          mode: document.querySelector("#mode").value
-        }
-      );
+      const result = await api("/api/tutor/chat", "POST", {
+        message: question,
+        mode: document.querySelector("#mode").value
+      });
 
-      out.textContent = r.answer;
-    } catch (e) {
-      out.textContent = e.message;
+      output.textContent =
+        result.answer || result.response || "No answer was returned.";
+
+    } catch (error) {
+      output.textContent = error.message;
+
     } finally {
       ask.disabled = false;
     }
   });
 }
 
-if (
-  "serviceWorker" in navigator &&
-  location.protocol === "https:"
-) {
-  navigator.serviceWorker.register(
-    "/static/sw.js"
-  ).catch(() => {});
+// Recent AI Tutor conversations
+const recent = document.querySelector("#recent-conversations");
+
+if (recent) {
+  (async () => {
+    try {
+      const data = await api("/api/student/dashboard");
+
+      const items =
+        data.recent_conversations ||
+        data.conversations ||
+        data.recent ||
+        [];
+
+      recent.replaceChildren();
+
+      if (!Array.isArray(items) || items.length === 0) {
+        const message = document.createElement("p");
+        message.className = "subtle";
+        message.textContent = translations[currentLanguage].noHistory;
+        recent.appendChild(message);
+        return;
+      }
+
+      items.slice(0, 5).forEach(item => {
+        const row = document.createElement("article");
+        row.className = "recent-item";
+
+        const title = document.createElement("strong");
+        title.textContent =
+          item.title || item.question || "AI Tutor conversation";
+
+        const detail = document.createElement("p");
+        detail.textContent = item.created_at || item.updated_at || "";
+
+        row.append(title, detail);
+        recent.appendChild(row);
+      });
+
+    } catch (error) {
+      recent.textContent = translations[currentLanguage].noHistory;
+    }
+  })();
 }
+
+// Progressive Web App service worker
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("/static/sw.js").catch(() => {});
+    }
+
+    
