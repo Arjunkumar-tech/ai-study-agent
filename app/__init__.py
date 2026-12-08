@@ -1,5 +1,6 @@
 
 import os
+
 from flask import Flask, jsonify, request, redirect, url_for, render_template
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
@@ -11,12 +12,14 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 db = SQLAlchemy()
 login_manager = LoginManager()
 csrf = CSRFProtect()
+
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=["300 per hour"]
 )
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 def create_app(test_config=None):
     app = Flask(
@@ -56,8 +59,15 @@ def create_app(test_config=None):
         return redirect(url_for("auth.login"))
 
     from app.models import (
-        Student, StudentProfile, Board, Subject,
-        Conversation, Message, AdminUser, AIUsage
+        Student,
+        StudentProfile,
+        Board,
+        Subject,
+        Conversation,
+        Message,
+        AdminUser,
+        AIUsage,
+        StudyNote
     )
 
     @login_manager.user_loader
@@ -73,12 +83,14 @@ def create_app(test_config=None):
     from app.academics import bp as academics_bp
     from app.tutor import bp as tutor_bp
     from app.admin import bp as admin_bp
+    from app.notes import bp as notes_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(students_bp)
     app.register_blueprint(academics_bp)
     app.register_blueprint(tutor_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(notes_bp)
 
     @app.get("/api/health")
     def health():
@@ -97,6 +109,7 @@ def create_app(test_config=None):
 
     with app.app_context():
         db.create_all()
+
         from app.seed import seed_boards
         seed_boards()
 
