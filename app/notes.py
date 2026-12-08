@@ -7,107 +7,14 @@ from flask_login import login_required, current_user
 
 from app import db, limiter
 from app.models import StudyNote, AIUsage
+from app.notes_engine import (
+    build_academic_prompt,
+    check_note_quality,
+)
 
 bp = Blueprint("notes", __name__)
 
-NOTE_TYPES = {
-    "summary": """
-Create a complete, topic-specific chapter summary.
-Include:
-1. Topic introduction and definition.
-2. Important concepts and explanations.
-3. Key formulas, rules or principles where relevant.
-4. Important terms and their meanings.
-5. At least one relevant example where applicable.
-6. Quick revision points.
-Do not replace subject content with generic study advice.
-""",
-    "revision": """
-Create high-quality revision notes for the exact topic.
-Include:
-1. Short definitions.
-2. Important facts and concepts.
-3. Formulas, equations and rules where relevant.
-4. Important differences and comparisons.
-5. Memory-friendly key points.
-6. A final quick-revision checklist.
-Keep the notes concise but academically useful.
-""",
-    "questions": """
-Create important topic-specific practice questions with answers.
-Include:
-1. At least 5 short-answer questions with answers.
-2. At least 5 conceptual or application questions with answers.
-3. At least 3 long-answer questions with structured answers.
-4. Include numerical problems if relevant to the subject.
-5. Explain the reasoning behind answers where useful.
-Never invent guaranteed exam questions.
-""",
-    "exam": """
-Create detailed exam-oriented notes for the exact topic.
-Include:
-1. Important definitions.
-2. Main concepts with clear explanations.
-3. Important formulas, diagrams to draw or equations where relevant.
-4. Short-answer preparation.
-5. Long-answer preparation.
-6. Solved examples where applicable.
-7. Common mistakes students should avoid.
-8. Final exam revision checklist.
-Do not claim that any question is guaranteed to appear.
-"""
-}
-
-
-def build_prompt(profile, subject, topic, note_type, language):
-    class_level = profile.class_level or "not specified"
-    board = profile.board.name if profile.board else "not specified"
-    stream = profile.stream or "not specified"
-
-    language_name = "Hindi" if language == "hi" else "English"
-
-    return f"""
-You are an expert Indian school teacher, subject specialist,
-and academic study-material creator for Classes 9 to 12.
-
-STUDENT ACADEMIC CONTEXT:
-Board: {board}
-Class: {class_level}
-Stream: {stream}
-Subject: {subject}
-Exact chapter or topic: {topic}
-
-OUTPUT LANGUAGE: {language_name}
-
-YOUR TASK:
-{NOTE_TYPES[note_type]}
-
-STRICT ACADEMIC QUALITY RULES:
-
-1. Write about the exact subject and topic provided.
-2. Every heading and explanation must be relevant to that topic.
-3. Never produce generic motivational advice instead of academic content.
-4. Match the explanation level to the student's class.
-5. Explain difficult concepts in simple, student-friendly language.
-6. For Mathematics and Science, show formulas and step-by-step
-   solved examples whenever relevant.
-7. For numerical problems, show the calculation steps and final answer.
-8. For theoretical subjects, explain important concepts with examples.
-9. Use correct terminology, facts, equations and definitions.
-10. Do not invent facts, formulas, textbook references or syllabus claims.
-11. If the topic is ambiguous, briefly state the assumption you are making.
-12. Do not claim questions are guaranteed to appear in an examination.
-13. Do not include irrelevant advice or filler paragraphs.
-14. Use readable headings, numbered sections and bullet points.
-15. In Hindi mode, write explanations in natural Devanagari Hindi.
-    Keep standard scientific and mathematical symbols unchanged.
-16. Make the output useful for actual learning and examination revision.
-
-OUTPUT REQUIREMENT:
-Start directly with the topic title.
-Produce complete, detailed and topic-specific study material.
-Do not explain these instructions.
-"""
+NOTE_TYPES = ("summary", "revision", "questions", "exam")
 
 
 @bp.post("/api/notes/generate")
@@ -119,8 +26,11 @@ def generate_notes():
     subject = str(data.get("subject", "")).strip()
     topic = str(data.get("topic", "")).strip()
     note_type = str(data.get("note_type", "summary")).strip()
+    profile = current_user.profile
+
     language = str(
-        data.get("language") or current_user.profile.language or "en"
+        data.get("language") or
+        (profile.language if profile else "en")
     )
 
     if not subject or len(subject) > 100:
@@ -139,8 +49,6 @@ def generate_notes():
     if language not in ("hi", "en"):
         return jsonify(error="Language must be hi or en."), 400
 
-    profile = current_user.profile
-
     if not profile or not profile.class_level:
         return jsonify(
             error="Please complete your academic profile first."
@@ -153,9 +61,9 @@ def generate_notes():
     if not key or not model or not base:
         return jsonify(error="AI service is not configured."), 503
 
-    today = date.today()
-
     try:
+        today = date.today()
+
         usage = (
             AIUsage.query
             .filter_by(
@@ -181,8 +89,12 @@ def generate_notes():
                 error="Daily AI usage limit reached. Try again tomorrow."
             ), 429
 
-        prompt = build_prompt(
-            profile, subject, topic, note_type, language
+        prompt = build_academic_prompt(
+            profile=profile,
+            subject=subject,
+            topic=topic,
+            note_type=note_type,
+            language=language
         )
 
         response = requests.post(
@@ -193,11 +105,12 @@ def generate_notes():
                     {
                         "role": "system",
                         "content": (
-                            "You are a highly capable Indian school "
-                            "subject teacher. Generate accurate, "
-                            "detailed and topic-specific educational "
-                            "material. Never substitute generic advice "
-                            "for the requested academic content."
+                            "You are an expert Indian school teacher "
+                            "and patient academic tutor. Teach concepts "
+                            "in simple language. Generate accurate, "
+                            "complete, topic-specific study material. "
+                            "Check calculations and answer consistency. "
+                            "Never replace academic content with generic advice."
                         )
                     },
                     {
@@ -221,16 +134,17 @@ def generate_notes():
         if not isinstance(content, str) or not content.strip():
             raise ValueError("Empty AI response")
 
-        title = f"{topic} - {note_type.title()}"
+        content = content.strip()
+        warnings = check_note_quality(content, note_type)
 
         note = StudyNote(
             student_id=current_user.id,
-            title=title[:180],
+            title=f"{topic} - {note_type.title()}"[:180],
             subject=subject,
             topic=topic,
             note_type=note_type,
             language=language,
-            content=content.strip()
+            content=content
         )
 
         db.session.add(note)
@@ -247,7 +161,8 @@ def generate_notes():
                 "note_type": note.note_type,
                 "language": note.language,
                 "content": note.content
-            }
+            },
+            quality_warnings=warnings
         ), 201
 
     except (
@@ -327,4 +242,5 @@ def delete_note(note_id):
     db.session.commit()
 
     return jsonify(message="Note deleted successfully.")
-    
+        
+            
