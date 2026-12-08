@@ -40,7 +40,17 @@ const translations = {
     noHistory:"No recent chats yet. Ask your AI Teacher a question to get started.",
     profileSaved:"Profile saved.", thinking:"Thinking…",
     enterQuestion:"Please enter a question.",
-    logoutError:"Could not log out. Please try again."
+    logoutError:"Could not log out. Please try again.",
+    notesGenerating:"Generating your study notes…",
+    notesGenerated:"Your notes have been generated and saved.",
+    notesLoading:"Loading saved notes…",
+    noNotes:"No saved notes yet. Generate your first study note.",
+    openNote:"Open", deleteNote:"Delete",
+    deletingNote:"Deleting…", noteDeleted:"Note deleted successfully.",
+    confirmDelete:"Delete this saved note?",
+    enterNotesDetails:"Please enter subject and chapter.",
+    notesFailed:"Could not generate notes.",
+    notesEmpty:"No note content was returned."
   },
 
   hi: {
@@ -82,7 +92,17 @@ const translations = {
     noHistory:"अभी कोई चैट नहीं है। शुरुआत करने के लिए AI शिक्षक से सवाल पूछें।",
     profileSaved:"प्रोफाइल सेव हो गई।", thinking:"सोच रहा हूँ…",
     enterQuestion:"कृपया अपना सवाल लिखें।",
-    logoutError:"लॉग आउट नहीं हो पाया। दोबारा कोशिश करें।"
+    logoutError:"लॉग आउट नहीं हो पाया। दोबारा कोशिश करें।",
+    notesGenerating:"आपके स्टडी नोट्स तैयार हो रहे हैं…",
+    notesGenerated:"आपके नोट्स तैयार होकर सेव हो गए हैं।",
+    notesLoading:"सेव किए गए नोट्स लोड हो रहे हैं…",
+    noNotes:"अभी कोई नोट सेव नहीं है। अपना पहला नोट बनाएँ।",
+    openNote:"खोलें", deleteNote:"डिलीट",
+    deletingNote:"डिलीट हो रहा है…", noteDeleted:"नोट सफलतापूर्वक डिलीट हो गया।",
+    confirmDelete:"क्या आप यह सेव किया हुआ नोट डिलीट करना चाहते हैं?",
+    enterNotesDetails:"कृपया विषय और अध्याय लिखें।",
+    notesFailed:"नोट्स तैयार नहीं हो सके।",
+    notesEmpty:"कोई नोट सामग्री प्राप्त नहीं हुई।"
   }
 };
 
@@ -91,7 +111,6 @@ let currentLanguage = localStorage.getItem("study-language") || "en";
 function applyLanguage(lang) {
   currentLanguage = lang === "hi" ? "hi" : "en";
   localStorage.setItem("study-language", currentLanguage);
-
   document.documentElement.lang = currentLanguage;
 
   const dict = translations[currentLanguage];
@@ -111,9 +130,7 @@ function applyLanguage(lang) {
 }
 
 async function api(url, method = "GET", data = null) {
-  const headers = {
-    "Content-Type": "application/json"
-  };
+  const headers = {"Content-Type": "application/json"};
 
   if (!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
     headers["X-CSRFToken"] = csrfToken;
@@ -125,12 +142,9 @@ async function api(url, method = "GET", data = null) {
     credentials: "same-origin"
   };
 
-  if (data !== null) {
-    options.body = JSON.stringify(data);
-  }
+  if (data !== null) options.body = JSON.stringify(data);
 
   const response = await fetch(url, options);
-
   const result = await response.json().catch(() => ({
     error: "Unexpected server response"
   }));
@@ -146,7 +160,6 @@ function formData(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
-// Language switching
 document.addEventListener("DOMContentLoaded", () => {
   applyLanguage(currentLanguage);
 
@@ -169,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-// Student logout
+// Logout
 const logoutButton = document.querySelector("#logout-button");
 
 if (logoutButton) {
@@ -186,13 +199,12 @@ if (logoutButton) {
   });
 }
 
-// Student registration
+// Registration
 const reg = document.querySelector("#register-form");
 
 if (reg) {
   reg.addEventListener("submit", async e => {
     e.preventDefault();
-
     const output = document.querySelector("#result");
 
     try {
@@ -204,13 +216,12 @@ if (reg) {
   });
 }
 
-// Student login
+// Login
 const login = document.querySelector("#login-form");
 
 if (login) {
   login.addEventListener("submit", async e => {
     e.preventDefault();
-
     const output = document.querySelector("#result");
 
     try {
@@ -256,10 +267,13 @@ if (profile) {
 
       if (data.language) {
         applyLanguage(data.language);
+
+        const notesLanguage = document.querySelector("#notes-language");
+        if (notesLanguage) notesLanguage.value = data.language;
       }
 
     } catch (error) {
-      // Keep the form usable if profile data is temporarily unavailable.
+      // Keep the profile form usable.
     }
   })();
 
@@ -267,9 +281,7 @@ if (profile) {
     e.preventDefault();
 
     const data = formData(profile);
-
     data.class_level = Number(data.class_level);
-
     data.subjects = (data.subjects || "")
       .split(",")
       .map(x => x.trim())
@@ -279,19 +291,18 @@ if (profile) {
       await api("/api/student/profile", "PUT", data);
 
       const output = document.querySelector("#profile-result");
-
       if (output) {
         output.textContent = translations[currentLanguage].profileSaved;
       }
 
       applyLanguage(data.language || currentLanguage);
 
+      const notesLanguage = document.querySelector("#notes-language");
+      if (notesLanguage) notesLanguage.value = data.language || "en";
+
     } catch (error) {
       const output = document.querySelector("#profile-result");
-
-      if (output) {
-        output.textContent = error.message;
-      }
+      if (output) output.textContent = error.message;
     }
   });
 }
@@ -323,9 +334,166 @@ if (ask) {
 
     } catch (error) {
       output.textContent = error.message;
-
     } finally {
       ask.disabled = false;
+    }
+  });
+}
+
+// AI Smart Notes
+const notesForm = document.querySelector("#notes-form");
+const notesOutput = document.querySelector("#generated-note");
+const notesResult = document.querySelector("#notes-result");
+const savedNotes = document.querySelector("#saved-notes");
+
+function showNote(note) {
+  if (!notesOutput) return;
+
+  notesOutput.replaceChildren();
+  notesOutput.hidden = false;
+
+  const title = document.createElement("h3");
+  title.textContent = note.title || note.topic || "Study Notes";
+
+  const details = document.createElement("p");
+  details.textContent = `${note.subject || ""} · ${note.topic || ""}`;
+
+  const content = document.createElement("div");
+  content.className = "note-content";
+  content.style.whiteSpace = "pre-wrap";
+  content.textContent = note.content || "";
+
+  notesOutput.append(title, details, content);
+  notesOutput.scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+async function openSavedNote(noteId) {
+  try {
+    const note = await api(`/api/notes/${noteId}`);
+    showNote(note);
+    if (notesResult) notesResult.textContent = "";
+  } catch (error) {
+    if (notesResult) notesResult.textContent = error.message;
+  }
+}
+
+async function loadSavedNotes() {
+  if (!savedNotes) return;
+
+  savedNotes.textContent = translations[currentLanguage].notesLoading;
+
+  try {
+    const data = await api("/api/notes");
+    savedNotes.replaceChildren();
+
+    if (!Array.isArray(data.notes) || data.notes.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "subtle";
+      empty.textContent = translations[currentLanguage].noNotes;
+      savedNotes.appendChild(empty);
+      return;
+    }
+
+    data.notes.forEach(note => {
+      const row = document.createElement("article");
+      row.className = "recent-item";
+
+      const title = document.createElement("strong");
+      title.textContent = note.title;
+
+      const detail = document.createElement("p");
+      detail.textContent = `${note.subject} · ${note.topic} · ${note.note_type}`;
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "8px";
+      actions.style.marginTop = "10px";
+
+      const openButton = document.createElement("button");
+      openButton.type = "button";
+      openButton.textContent = translations[currentLanguage].openNote;
+      openButton.addEventListener("click", () => openSavedNote(note.id));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = translations[currentLanguage].deleteNote;
+      deleteButton.style.background = "#9b3545";
+
+      deleteButton.addEventListener("click", async () => {
+        if (!confirm(translations[currentLanguage].confirmDelete)) return;
+
+        deleteButton.disabled = true;
+
+        try {
+          await api(`/api/notes/${note.id}`, "DELETE");
+          if (notesResult) {
+            notesResult.textContent = translations[currentLanguage].noteDeleted;
+          }
+
+          if (notesOutput && notesOutput.dataset.noteId === String(note.id)) {
+            notesOutput.hidden = true;
+            notesOutput.replaceChildren();
+          }
+
+          await loadSavedNotes();
+
+        } catch (error) {
+          deleteButton.disabled = false;
+          if (notesResult) notesResult.textContent = error.message;
+        }
+      });
+
+      actions.append(openButton, deleteButton);
+      row.append(title, detail, actions);
+      savedNotes.appendChild(row);
+    });
+
+  } catch (error) {
+    savedNotes.textContent = error.message;
+  }
+}
+
+if (notesForm) {
+  loadSavedNotes();
+
+  notesForm.addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const data = formData(notesForm);
+    const button = document.querySelector("#generate-notes");
+
+    if (!data.subject?.trim() || !data.topic?.trim()) {
+      notesResult.textContent = translations[currentLanguage].enterNotesDetails;
+      return;
+    }
+
+    button.disabled = true;
+    notesResult.textContent = translations[currentLanguage].notesGenerating;
+    notesOutput.hidden = true;
+
+    try {
+      const result = await api("/api/notes/generate", "POST", {
+        subject: data.subject.trim(),
+        topic: data.topic.trim(),
+        note_type: data.note_type,
+        language: data.language || currentLanguage
+      });
+
+      if (!result.note) {
+        throw new Error(translations[currentLanguage].notesEmpty);
+      }
+
+      showNote(result.note);
+      notesOutput.dataset.noteId = String(result.note.id);
+      notesResult.textContent = translations[currentLanguage].notesGenerated;
+
+      await loadSavedNotes();
+
+    } catch (error) {
+      notesResult.textContent =
+        error.message || translations[currentLanguage].notesFailed;
+    } finally {
+      button.disabled = false;
     }
   });
 }
@@ -378,6 +546,4 @@ if (recent) {
 // Progressive Web App service worker
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("/static/sw.js").catch(() => {});
-    }
-
-    
+}
