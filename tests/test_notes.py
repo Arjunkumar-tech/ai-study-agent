@@ -1,4 +1,3 @@
-
 def register_student(client, email):
     return client.post(
         "/api/auth/register",
@@ -26,6 +25,15 @@ class FakeAIResponse:
         }
 
 
+def configure_ai(app):
+    app.config.update(
+        AI_API_KEY="test-key",
+        AI_MODEL="test-model",
+        AI_BASE_URL="https://example.test/v1",
+        AI_DAILY_LIMIT=30
+    )
+
+
 def configure_profile(client):
     return client.put(
         "/api/student/profile",
@@ -40,14 +48,18 @@ def configure_profile(client):
     )
 
 
-def test_generate_and_retrieve_notes(client, monkeypatch, app):
+def mock_ai(monkeypatch):
     import app.notes
-
     monkeypatch.setattr(
         app.notes.requests,
         "post",
         lambda *args, **kwargs: FakeAIResponse()
     )
+
+
+def test_generate_and_retrieve_notes(client, monkeypatch, app):
+    configure_ai(app)
+    mock_ai(monkeypatch)
 
     assert register_student(client, "notes1@example.com").status_code == 201
     assert configure_profile(client).status_code == 200
@@ -75,15 +87,10 @@ def test_generate_and_retrieve_notes(client, monkeypatch, app):
 
 
 def test_student_cannot_access_another_students_notes(
-    client, monkeypatch
+    client, monkeypatch, app
 ):
-    import app.notes
-
-    monkeypatch.setattr(
-        app.notes.requests,
-        "post",
-        lambda *args, **kwargs: FakeAIResponse()
-    )
+    configure_ai(app)
+    mock_ai(monkeypatch)
 
     assert register_student(client, "owner@example.com").status_code == 201
     assert configure_profile(client).status_code == 200
@@ -102,7 +109,6 @@ def test_student_cannot_access_another_students_notes(
     note_id = response.json["note"]["id"]
 
     assert client.post("/api/auth/logout").status_code == 200
-
     assert register_student(client, "other@example.com").status_code == 201
 
     assert client.get(f"/api/notes/{note_id}").status_code == 404
@@ -124,4 +130,4 @@ def test_invalid_notes_request(client):
     )
 
     assert response.status_code == 400
-  
+    
