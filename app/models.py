@@ -77,3 +77,25 @@ class AdminUser(db.Model):
         self.password_hash = generate_password_hash(password, method="scrypt")
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+class StudyNote(db.Model):
+    __tablename__ = "study_notes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(
+        db.Integer,
+        db.ForeignKey("students.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    title = db.Column(db.String(180), nullable=False)
+    subject = db.Column(db.String(100), nullable=False)
+    topic = db.Column(db.String(180), nullable=False)
+    note_type = db.Column(db.String(40), nullable=False)
+    language = db.Column(db.String(2), nullable=False, default="en")
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=utcnow,
+        nullable=False
+    )
+    
