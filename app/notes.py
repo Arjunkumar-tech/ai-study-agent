@@ -11,10 +11,51 @@ from app.models import StudyNote, AIUsage
 bp = Blueprint("notes", __name__)
 
 NOTE_TYPES = {
-    "summary": "Create a clear chapter summary with headings and key concepts.",
-    "revision": "Create concise revision notes with definitions, formulas and key points.",
-    "questions": "Create important practice questions with accurate answers.",
-    "exam": "Create structured exam-oriented notes with short and long answer points."
+    "summary": """
+Create a complete, topic-specific chapter summary.
+Include:
+1. Topic introduction and definition.
+2. Important concepts and explanations.
+3. Key formulas, rules or principles where relevant.
+4. Important terms and their meanings.
+5. At least one relevant example where applicable.
+6. Quick revision points.
+Do not replace subject content with generic study advice.
+""",
+    "revision": """
+Create high-quality revision notes for the exact topic.
+Include:
+1. Short definitions.
+2. Important facts and concepts.
+3. Formulas, equations and rules where relevant.
+4. Important differences and comparisons.
+5. Memory-friendly key points.
+6. A final quick-revision checklist.
+Keep the notes concise but academically useful.
+""",
+    "questions": """
+Create important topic-specific practice questions with answers.
+Include:
+1. At least 5 short-answer questions with answers.
+2. At least 5 conceptual or application questions with answers.
+3. At least 3 long-answer questions with structured answers.
+4. Include numerical problems if relevant to the subject.
+5. Explain the reasoning behind answers where useful.
+Never invent guaranteed exam questions.
+""",
+    "exam": """
+Create detailed exam-oriented notes for the exact topic.
+Include:
+1. Important definitions.
+2. Main concepts with clear explanations.
+3. Important formulas, diagrams to draw or equations where relevant.
+4. Short-answer preparation.
+5. Long-answer preparation.
+6. Solved examples where applicable.
+7. Common mistakes students should avoid.
+8. Final exam revision checklist.
+Do not claim that any question is guaranteed to appear.
+"""
 }
 
 
@@ -26,32 +67,46 @@ def build_prompt(profile, subject, topic, note_type, language):
     language_name = "Hindi" if language == "hi" else "English"
 
     return f"""
-You are an accurate and patient academic study assistant
-for Indian school students in Classes 9 to 12.
+You are an expert Indian school teacher, subject specialist,
+and academic study-material creator for Classes 9 to 12.
 
-Student academic context:
+STUDENT ACADEMIC CONTEXT:
 Board: {board}
 Class: {class_level}
 Stream: {stream}
 Subject: {subject}
-Topic or chapter: {topic}
+Exact chapter or topic: {topic}
 
-Required output language: {language_name}
+OUTPUT LANGUAGE: {language_name}
 
-Task:
+YOUR TASK:
 {NOTE_TYPES[note_type]}
 
-Important rules:
-1. Use clear headings and well-organised explanations.
-2. Match the difficulty to the student's class.
-3. Explain concepts accurately and simply.
-4. Do not invent official syllabus claims or textbook references.
-5. Do not claim questions are guaranteed to appear in exams.
-6. If a topic needs clarification, state the limitation honestly.
-7. Make the notes useful for independent revision.
-8. Do not request personal information.
+STRICT ACADEMIC QUALITY RULES:
 
-Create the requested study material now.
+1. Write about the exact subject and topic provided.
+2. Every heading and explanation must be relevant to that topic.
+3. Never produce generic motivational advice instead of academic content.
+4. Match the explanation level to the student's class.
+5. Explain difficult concepts in simple, student-friendly language.
+6. For Mathematics and Science, show formulas and step-by-step
+   solved examples whenever relevant.
+7. For numerical problems, show the calculation steps and final answer.
+8. For theoretical subjects, explain important concepts with examples.
+9. Use correct terminology, facts, equations and definitions.
+10. Do not invent facts, formulas, textbook references or syllabus claims.
+11. If the topic is ambiguous, briefly state the assumption you are making.
+12. Do not claim questions are guaranteed to appear in an examination.
+13. Do not include irrelevant advice or filler paragraphs.
+14. Use readable headings, numbered sections and bullet points.
+15. In Hindi mode, write explanations in natural Devanagari Hindi.
+    Keep standard scientific and mathematical symbols unchanged.
+16. Make the output useful for actual learning and examination revision.
+
+OUTPUT REQUIREMENT:
+Start directly with the topic title.
+Produce complete, detailed and topic-specific study material.
+Do not explain these instructions.
 """
 
 
@@ -64,13 +119,19 @@ def generate_notes():
     subject = str(data.get("subject", "")).strip()
     topic = str(data.get("topic", "")).strip()
     note_type = str(data.get("note_type", "summary")).strip()
-    language = str(data.get("language") or current_user.profile.language or "en")
+    language = str(
+        data.get("language") or current_user.profile.language or "en"
+    )
 
     if not subject or len(subject) > 100:
-        return jsonify(error="Enter a valid subject (maximum 100 characters)."), 400
+        return jsonify(
+            error="Enter a valid subject (maximum 100 characters)."
+        ), 400
 
     if not topic or len(topic) > 180:
-        return jsonify(error="Enter a valid chapter or topic (maximum 180 characters)."), 400
+        return jsonify(
+            error="Enter a valid chapter or topic (maximum 180 characters)."
+        ), 400
 
     if note_type not in NOTE_TYPES:
         return jsonify(error="Invalid notes type."), 400
@@ -81,7 +142,9 @@ def generate_notes():
     profile = current_user.profile
 
     if not profile or not profile.class_level:
-        return jsonify(error="Please complete your academic profile first."), 400
+        return jsonify(
+            error="Please complete your academic profile first."
+        ), 400
 
     key = current_app.config.get("AI_API_KEY")
     model = current_app.config.get("AI_MODEL")
@@ -95,7 +158,10 @@ def generate_notes():
     try:
         usage = (
             AIUsage.query
-            .filter_by(student_id=current_user.id, request_date=today)
+            .filter_by(
+                student_id=current_user.id,
+                request_date=today
+            )
             .with_for_update()
             .first()
         )
@@ -111,7 +177,9 @@ def generate_notes():
 
         if usage.requests >= current_app.config["AI_DAILY_LIMIT"]:
             db.session.rollback()
-            return jsonify(error="Daily AI usage limit reached. Try again tomorrow."), 429
+            return jsonify(
+                error="Daily AI usage limit reached. Try again tomorrow."
+            ), 429
 
         prompt = build_prompt(
             profile, subject, topic, note_type, language
@@ -124,14 +192,20 @@ def generate_notes():
                 "messages": [
                     {
                         "role": "system",
-                        "content": "You create accurate, age-appropriate educational study notes."
+                        "content": (
+                            "You are a highly capable Indian school "
+                            "subject teacher. Generate accurate, "
+                            "detailed and topic-specific educational "
+                            "material. Never substitute generic advice "
+                            "for the requested academic content."
+                        )
                     },
                     {
                         "role": "user",
                         "content": prompt
                     }
                 ],
-                "temperature": 0.3
+                "temperature": 0.2
             },
             headers={
                 "Authorization": f"Bearer {key}",
@@ -176,9 +250,17 @@ def generate_notes():
             }
         ), 201
 
-    except (requests.RequestException, ValueError, KeyError, IndexError):
+    except (
+        requests.RequestException,
+        ValueError,
+        KeyError,
+        IndexError,
+        TypeError
+    ):
         db.session.rollback()
-        current_app.logger.exception("AI notes generation failed")
+        current_app.logger.exception(
+            "AI notes generation failed"
+        )
         return jsonify(
             error="AI service is temporarily unavailable. Please try again."
         ), 502
@@ -245,4 +327,4 @@ def delete_note(note_id):
     db.session.commit()
 
     return jsonify(message="Note deleted successfully.")
-  
+    
