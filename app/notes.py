@@ -1,5 +1,6 @@
 
 from datetime import date
+
 import requests
 
 from flask import Blueprint, request, jsonify, current_app
@@ -10,11 +11,41 @@ from app.models import StudyNote, AIUsage
 from app.notes_engine import (
     build_academic_prompt,
     check_note_quality,
+    build_review_prompt,
+    review_note_quality,
 )
 
 bp = Blueprint("notes", __name__)
 
 NOTE_TYPES = ("summary", "revision", "questions", "exam")
+
+
+def call_ai(base, key, model, messages):
+    """Send a request to the configured OpenAI-compatible AI service."""
+
+    response = requests.post(
+        base + "/chat/completions",
+        json={
+            "model": model,
+            "messages": messages,
+            "temperature": 0.2,
+        },
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        },
+        timeout=current_app.config["AI_TIMEOUT_SECONDS"],
+    )
+
+    response.raise_for_status()
+
+    result = response.json()
+    content = result["choices"][0]["message"]["content"]
+
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Empty AI response")
+
+    return content.strip()
 
 
 @bp.post("/api/notes/generate")
@@ -29,8 +60,8 @@ def generate_notes():
     profile = current_user.profile
 
     language = str(
-        data.get("language") or
-        (profile.language if profile else "en")
+        data.get("language")
+        or (profile.language if profile else "en")
     )
 
     if not subject or len(subject) > 100:
@@ -61,6 +92,9 @@ def generate_notes():
     if not key or not model or not base:
         return jsonify(error="AI service is not configured."), 503
 
+    # Question banks use two AI calls: generation + independent review.
+    request_cost = 2 if note_type == "questions" else 1
+
     try:
         today = date.today()
 
@@ -83,7 +117,10 @@ def generate_notes():
             db.session.add(usage)
             db.session.flush()
 
-        if usage.requests >= current_app.config["AI_DAILY_LIMIT"]:
+        if (
+            usage.requests + request_cost
+            > current_app.config["AI_DAILY_LIMIT"]
+        ):
             db.session.rollback()
             return jsonify(
                 error="Daily AI usage limit reached. Try again tomorrow."
@@ -97,45 +134,62 @@ def generate_notes():
             language=language
         )
 
-        response = requests.post(
-            base + "/chat/completions",
-            json={
-                "model": model,
-                "messages": [
+        content = call_ai(
+            base,
+            key,
+            model,
+            [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are an expert Indian school teacher "
+                        "and patient academic tutor. Teach concepts "
+                        "in simple language. Generate accurate, "
+                        "complete, topic-specific study material. "
+                        "Check calculations and answer consistency. "
+                        "Never replace academic content with generic advice."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        # Independent academic review for important question banks.
+        if note_type == "questions":
+            review_prompt = build_review_prompt(
+                content=content,
+                language=language
+            )
+
+            reviewed_content = call_ai(
+                base,
+                key,
+                model,
+                [
                     {
                         "role": "system",
                         "content": (
-                            "You are an expert Indian school teacher "
-                            "and patient academic tutor. Teach concepts "
-                            "in simple language. Generate accurate, "
-                            "complete, topic-specific study material. "
-                            "Check calculations and answer consistency. "
-                            "Never replace academic content with generic advice."
+                            "You are an independent academic reviewer. "
+                            "Recalculate and verify the complete material. "
+                            "Correct errors and return only the clean, "
+                            "student-ready version. Preserve every question."
                         )
                     },
                     {
                         "role": "user",
-                        "content": prompt
+                        "content": review_prompt
                     }
-                ],
-                "temperature": 0.2
-            },
-            headers={
-                "Authorization": f"Bearer {key}",
-                "Content-Type": "application/json"
-            },
-            timeout=current_app.config["AI_TIMEOUT_SECONDS"]
-        )
+                ]
+            )
 
-        response.raise_for_status()
+            content = reviewed_content
+            warnings = review_note_quality(content, note_type)
 
-        content = response.json()["choices"][0]["message"]["content"]
-
-        if not isinstance(content, str) or not content.strip():
-            raise ValueError("Empty AI response")
-
-        content = content.strip()
-        warnings = check_note_quality(content, note_type)
+        else:
+            warnings = check_note_quality(content, note_type)
 
         note = StudyNote(
             student_id=current_user.id,
@@ -148,7 +202,7 @@ def generate_notes():
         )
 
         db.session.add(note)
-        usage.requests += 1
+        usage.requests += request_cost
         db.session.commit()
 
         return jsonify(
@@ -170,7 +224,8 @@ def generate_notes():
         ValueError,
         KeyError,
         IndexError,
-        TypeError
+        TypeError,
+        AttributeError
     ):
         db.session.rollback()
         current_app.logger.exception(
@@ -242,5 +297,4 @@ def delete_note(note_id):
     db.session.commit()
 
     return jsonify(message="Note deleted successfully.")
-        
-            
+    
