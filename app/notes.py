@@ -160,9 +160,14 @@ def generate_notes():
         # Independent academic review for important question banks.
         if note_type == "questions":
             review_prompt = build_review_prompt(
-                content=content,
-                language=language
+    content=content,
+    language=language,
+    profile=profile,
+    subject=subject,
+    topic=topic
             )
+    
+            
 
             reviewed_content = call_ai(
                 base,
