@@ -70,6 +70,12 @@ def create_app(test_config=None):
         StudyNote
     )
 
+    # Register AI Practice Test database models
+    from app.practice_models import (
+        PracticeTest,
+        PracticeAttempt
+    )
+
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(Student, int(user_id))
