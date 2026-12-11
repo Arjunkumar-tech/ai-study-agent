@@ -1,3 +1,4 @@
+
 """
 Academic Intelligence Engine for AI Study Agent.
 
@@ -37,23 +38,57 @@ Create concise but complete revision notes:
 """,
 
     "questions": """
-Create a topic-specific question bank.
+Create a topic-specific question bank with THREE clearly separated
+difficulty levels. Questions must progress from foundational recall
+to application and then challenging multi-step reasoning.
 
-Include at least:
-- 5 very short-answer questions.
-- 5 short-answer questions.
-- 5 conceptual/application questions.
-- 3 long-answer questions.
-- 3 numerical questions when relevant.
+LEVEL 1 — EASY (आसान स्तर):
+- At least 5 very short-answer questions.
+- Test definitions, basic facts, direct formula recognition
+  and one-step concepts.
+- Keep wording simple and build student confidence.
 
-Give every question a correct answer and
-student-friendly reasoning.
+LEVEL 2 — MEDIUM (मध्यम स्तर):
+- At least 5 short-answer questions.
+- At least 5 conceptual/application questions.
+- Require understanding, explanation, comparison or
+  one/two-step application.
+- Include familiar school-level examples.
 
-Show all important calculation steps.
+LEVEL 3 — HARD (कठिन स्तर):
+- At least 3 long-answer questions.
+- At least 3 challenging numerical/application questions
+  when the subject and topic support them.
+- Require multi-step reasoning, connected concepts,
+  or unfamiliar but class-appropriate applications.
+- Do not make questions artificially difficult or outside
+  the stated class level.
+
+For every question in EVERY level:
+- Give the complete correct answer.
+- Explain the reasoning in student-friendly steps.
+- Show all important calculation steps and units.
+- For numerical questions, state the formula, substitution,
+  working and final answer.
+- Mention why rejected roots or alternatives are invalid
+  wherever relevant.
+
+Use these exact level headings:
+"Level 1 — Easy (आसान)"
+"Level 2 — Medium (मध्यम)"
+"Level 3 — Hard (कठिन)"
+
+Within the levels, retain clear question-type labels such as
+"Very Short Answer (अति लघु उत्तरीय)",
+"Short Answer (लघु उत्तरीय)",
+"Conceptual/Application (वैचारिक/अनुप्रयोग)",
+"Long Answer (दीर्घ उत्तरीय)" and
+"Numerical Questions (संख्यात्मक प्रश्न)"
+so students can navigate the bank.
+
 Avoid duplicate and near-duplicate questions.
-
-Marks are suggested practice marks,
-never official examination predictions.
+Do not force numerical questions into non-numerical subjects.
+Marks are suggested practice marks, never official predictions.
 """,
 
     "exam": """
@@ -529,20 +564,28 @@ def review_note_quality(content, note_type):
 
     if note_type == "questions":
 
+        expected_levels = (
+            ("level 1", "आसान"),
+            ("level 2", "मध्यम"),
+            ("level 3", "कठिन"),
+        )
+
+        for english, hindi in expected_levels:
+            if english not in lower and hindi not in lower:
+                warnings.append(
+                    f"Expected difficulty level may be missing: {english}"
+                )
+
         expected_sections = (
             ("अति लघु", "very short"),
-            ("लघु उत्तरीय", "short-answer"),
+            ("लघु उत्तरीय", "short answer"),
             ("वैचारिक", "conceptual"),
-            ("दीर्घ उत्तरीय", "long-answer"),
+            ("दीर्घ उत्तरीय", "long answer"),
             ("संख्यात्मक", "numerical"),
         )
 
         for hindi, english in expected_sections:
-
-            if (
-                hindi not in lower
-                and english not in lower
-            ):
+            if hindi not in lower and english not in lower:
                 warnings.append(
                     f"Expected question section may be missing: {hindi}"
                 )
