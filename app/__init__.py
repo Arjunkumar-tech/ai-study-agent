@@ -70,7 +70,6 @@ def create_app(test_config=None):
         StudyNote
     )
 
-    # Register AI Practice Test database models
     from app.practice_models import (
         PracticeTest,
         PracticeAttempt
@@ -90,6 +89,7 @@ def create_app(test_config=None):
     from app.tutor import bp as tutor_bp
     from app.admin import bp as admin_bp
     from app.notes import bp as notes_bp
+    from app.practice import bp as practice_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(students_bp)
@@ -97,6 +97,7 @@ def create_app(test_config=None):
     app.register_blueprint(tutor_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(notes_bp)
+    app.register_blueprint(practice_bp)
 
     @app.get("/api/health")
     def health():
@@ -120,4 +121,4 @@ def create_app(test_config=None):
         seed_boards()
 
     return app
-    
+        
