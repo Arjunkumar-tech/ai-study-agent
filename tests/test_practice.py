@@ -1,5 +1,3 @@
-import json
-
 
 def register_student(client, email):
     response = client.post(
@@ -39,9 +37,7 @@ def sample_questions():
                 "D": str(index + 6)
             },
             "correct_answer": "B",
-            "explanation": (
-                f"{index + 2} + 2 = {index + 4}."
-            ),
+            "explanation": f"{index + 2} + 2 = {index + 4}.",
             "difficulty": "easy"
         })
 
@@ -61,7 +57,6 @@ def mock_ai(monkeypatch, approved=True):
     import app.practice
 
     def fake_call_ai(prompt, system_message=None):
-        # Identify the independent reviewer using its system message.
         if (
             system_message
             and "independent academic reviewer" in system_message.lower()
@@ -92,7 +87,6 @@ def mock_ai(monkeypatch, approved=True):
         "call_ai",
         fake_call_ai
     )
-    
 
 
 def generate_test(client):
@@ -143,6 +137,21 @@ def test_generate_and_submit_practice_test(
     attempts = client.get("/api/practice/attempts")
     assert attempts.status_code == 200
     assert len(attempts.json["attempts"]) == 1
+
+    # Performance Insights verification
+    insights = client.get("/api/practice/insights")
+
+    assert insights.status_code == 200
+    assert insights.json["summary"]["tests_completed"] == 1
+    assert insights.json["summary"]["questions_answered"] == 5
+    assert insights.json["summary"]["correct_answers"] == 5
+    assert insights.json["summary"]["overall_accuracy"] == 100
+
+    assert len(insights.json["topics"]) == 1
+    assert insights.json["topics"][0]["accuracy"] == 100
+    assert insights.json["topics"][0]["weak"] is False
+    assert insights.json["weak_topics"] == []
+    assert insights.json["revision_items"] == []
 
 
 def test_academic_review_rejects_invalid_test(
@@ -213,6 +222,13 @@ def test_practice_test_student_data_isolation(
 
     test_id = response.json["test"]["id"]
 
+    # Submit an attempt for the first student.
+    result = client.post(
+        f"/api/practice/tests/{test_id}/submit",
+        json={"answers": {str(i): "B" for i in range(5)}}
+    )
+    assert result.status_code == 201
+
     assert client.post("/api/auth/logout").status_code == 200
 
     register_student(client, "practiceother@example.com")
@@ -229,6 +245,16 @@ def test_practice_test_student_data_isolation(
     assert client.get(
         "/api/practice/attempts"
     ).json["attempts"] == []
+
+    # Other student must not see the first student's insights.
+    insights = client.get("/api/practice/insights")
+
+    assert insights.status_code == 200
+    assert insights.json["summary"]["tests_completed"] == 0
+    assert insights.json["summary"]["questions_answered"] == 0
+    assert insights.json["topics"] == []
+    assert insights.json["weak_topics"] == []
+    assert insights.json["revision_items"] == []
 
 
 def test_practice_generation_rejects_invalid_count(client):
@@ -247,6 +273,6 @@ def test_practice_generation_rejects_invalid_count(client):
 
 
 def test_practice_api_requires_login(client):
-    response = client.get("/api/practice/tests")
-    assert response.status_code == 401
+    assert client.get("/api/practice/tests").status_code == 401
+    assert client.get("/api/practice/insights").status_code == 401
     
