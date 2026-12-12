@@ -658,7 +658,11 @@
     loadHistory();
     loadInsights();
   }
-
+    const recommendationScript = document.createElement("script");
+    recommendationScript.src = "/static/recommendations.js";
+    recommendationScript.defer = true;
+    document.body.appendChild(recommendationScript);
+  
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else {
