@@ -1,0 +1,98 @@
+
+.practice-panel {
+  border: 1px solid #dce3ff;
+  background: linear-gradient(145deg,#fff,#f7f8ff);
+}
+
+.practice-form {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px 18px;
+}
+
+.practice-form button {
+  align-self: end;
+  min-height: 46px;
+}
+
+.practice-status {
+  color: #4d60d7;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.practice-question {
+  padding: 17px;
+  margin: 14px 0;
+  border: 1px solid #e3e8f2;
+  border-radius: 13px;
+  background: white;
+}
+
+.practice-question h4 {
+  margin: 0 0 13px;
+  line-height: 1.6;
+}
+
+.practice-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  margin: 7px 0;
+  border-radius: 9px;
+  background: #f7f8fc;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.practice-option input {
+  width: auto;
+  margin: 3px 0 0;
+}
+
+.practice-result {
+  padding: 18px;
+  margin-top: 18px;
+  border-radius: 13px;
+  background: #f0f3ff;
+  line-height: 1.7;
+}
+
+.practice-feedback {
+  padding: 13px;
+  margin: 10px 0;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #e3e8f2;
+}
+
+.practice-history-item {
+  padding: 13px;
+  border-radius: 10px;
+  background: #f7f8fc;
+  margin: 8px 0;
+}
+
+.practice-history-item button {
+  margin-top: 9px;
+}
+
+.practice-hidden {
+  display: none !important;
+}
+
+@media(max-width:600px) {
+  .practice-form {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-form button {
+    width: 100%;
+  }
+
+  .practice-question {
+    padding: 13px;
+  }
+}
