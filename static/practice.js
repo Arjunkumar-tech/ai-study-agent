@@ -1,7 +1,6 @@
 
 (() => {
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
-
   const hindi = () => document.documentElement.lang === "hi";
 
   async function request(url, method = "GET", data = null) {
@@ -44,6 +43,7 @@
 
     cards.forEach(card => {
       const heading = card.querySelector("h3");
+
       if (heading && heading.textContent.trim().toLowerCase() === "practice tests") {
         card.classList.remove("tool-muted");
         card.classList.add("tool-primary");
@@ -53,7 +53,8 @@
 
         const description = card.querySelector("p:not(.tool-tag)");
         if (description) {
-          description.textContent = "Create MCQ tests, check your score and improve your preparation.";
+          description.textContent =
+            "Create MCQ tests, check your score and improve your preparation.";
         }
 
         const old = card.querySelector(".muted-label");
@@ -70,14 +71,13 @@
 
     const heading = element("div", undefined, "panel-heading");
     const headingText = element("div");
+
     headingText.append(
       element("p", "AI EXAM PREPARATION", "eyebrow"),
       element("h2", "AI Practice Test"),
-      element(
-        "p",
-        "Generate topic-wise MCQs and evaluate your preparation."
-      )
+      element("p", "Generate topic-wise MCQs and evaluate your preparation.")
     );
+
     heading.append(headingText, element("span", "◎", "heading-icon"));
 
     const form = element("form", undefined, "practice-form");
@@ -89,6 +89,7 @@
 
       if (type === "select") {
         input = element("select");
+
         options.forEach(([value, text]) => {
           const option = element("option", text);
           option.value = value;
@@ -98,12 +99,15 @@
         input = element("input");
         input.type = type;
         input.maxLength = name === "topic" ? 180 : 100;
-        input.placeholder = name === "subject" ? "e.g. Mathematics" : "e.g. Quadratic Equations";
+        input.placeholder = name === "subject"
+          ? "e.g. Mathematics"
+          : "e.g. Quadratic Equations";
         input.required = true;
       }
 
       input.name = name;
       if (type === "select") input.required = true;
+
       label.appendChild(input);
       return label;
     }
@@ -144,7 +148,74 @@
     result.id = "practice-result";
     result.className = "practice-result practice-hidden";
 
-    const historyHeading = element("h3", "My Practice History");
+    // Performance Insights section
+    const insights = element("section", undefined, "practice-insights");
+    insights.id = "practice-insights";
+
+    const insightsHeading = element("div", undefined, "insights-heading");
+    insightsHeading.append(
+      element(
+        "h3",
+        hindi() ? "मेरी पढ़ाई की Performance" : "My Performance Insights"
+      ),
+      element(
+        "p",
+        hindi()
+          ? "अपनी तैयारी और कमजोर विषयों को पहचानें।"
+          : "Understand your progress and identify topics that need more practice."
+      )
+    );
+
+    const summary = element("div", undefined, "insights-summary");
+    summary.id = "insights-summary";
+
+    const topicHeading = element(
+      "h4",
+      hindi() ? "विषय के अनुसार प्रदर्शन" : "Topic-wise Performance"
+    );
+
+    const topics = element("div", undefined, "insights-topics");
+    topics.id = "insights-topics";
+
+    const weakHeading = element(
+      "h4",
+      hindi() ? "कमजोर विषय" : "Topics to Improve"
+    );
+
+    const weakTopics = element("div", undefined, "insights-weak");
+    weakTopics.id = "insights-weak";
+
+    const revisionHeading = element(
+      "h4",
+      hindi() ? "गलत प्रश्नों का Revision" : "Revise Your Mistakes"
+    );
+
+    const revisions = element("div", undefined, "insights-revisions");
+    revisions.id = "insights-revisions";
+
+    const refresh = element(
+      "button",
+      hindi() ? "Performance Refresh करें" : "Refresh Performance",
+      "insights-refresh"
+    );
+    refresh.type = "button";
+
+    insights.append(
+      insightsHeading,
+      summary,
+      topicHeading,
+      topics,
+      weakHeading,
+      weakTopics,
+      revisionHeading,
+      revisions,
+      refresh
+    );
+
+    const historyHeading = element(
+      "h3",
+      hindi() ? "मेरी Practice History" : "My Practice History"
+    );
     historyHeading.style.marginTop = "28px";
 
     const history = element("div");
@@ -157,6 +228,7 @@
       status,
       quiz,
       result,
+      insights,
       historyHeading,
       history
     );
@@ -176,6 +248,7 @@
 
       test.questions.forEach((question, index) => {
         const card = element("article", undefined, "practice-question");
+
         card.appendChild(
           element("h4", `${index + 1}. ${question.question}`)
         );
@@ -189,7 +262,11 @@
           radio.value = key;
           radio.required = true;
 
-          label.append(radio, element("span", `${key}. ${question.options[key]}`));
+          label.append(
+            radio,
+            element("span", `${key}. ${question.options[key]}`)
+          );
+
           card.appendChild(label);
         });
 
@@ -227,9 +304,13 @@
       }
 
       submitting = true;
+
       const button = quiz.querySelector("button");
       button.disabled = true;
-      status.textContent = hindi() ? "जवाब जाँचे जा रहे हैं…" : "Evaluating your answers…";
+
+      status.textContent = hindi()
+        ? "जवाब जाँचे जा रहे हैं…"
+        : "Evaluating your answers…";
 
       try {
         const data = await request(
@@ -240,6 +321,7 @@
 
         renderResult(data.result);
         await loadHistory();
+        await loadInsights();
 
       } catch (error) {
         status.textContent = error.message;
@@ -255,7 +337,10 @@
       result.classList.remove("practice-hidden");
 
       result.appendChild(
-        element("h3", hindi() ? "आपका टेस्ट रिजल्ट" : "Your Test Result")
+        element(
+          "h3",
+          hindi() ? "आपका टेस्ट रिजल्ट" : "Your Test Result"
+        )
       );
 
       result.appendChild(
@@ -304,6 +389,7 @@
       );
 
       again.type = "button";
+
       again.addEventListener("click", () => {
         result.classList.add("practice-hidden");
         status.textContent = "";
@@ -315,6 +401,186 @@
       activeTest = null;
     }
 
+    function renderSummary(data) {
+      summary.replaceChildren();
+
+      const items = [
+        {
+          label: hindi() ? "पूरे किए टेस्ट" : "Tests Completed",
+          value: data.tests_completed
+        },
+        {
+          label: hindi() ? "हल किए प्रश्न" : "Questions Answered",
+          value: data.questions_answered
+        },
+        {
+          label: hindi() ? "सही उत्तर" : "Correct Answers",
+          value: data.correct_answers
+        },
+        {
+          label: hindi() ? "कुल Accuracy" : "Overall Accuracy",
+          value: `${data.overall_accuracy}%`
+        }
+      ];
+
+      items.forEach(item => {
+        const card = element("article", undefined, "insight-stat");
+        card.append(
+          element("span", item.label),
+          element("strong", String(item.value))
+        );
+        summary.appendChild(card);
+      });
+    }
+
+    function renderTopics(items) {
+      topics.replaceChildren();
+
+      if (!items.length) {
+        topics.appendChild(
+          element(
+            "p",
+            hindi()
+              ? "अभी कोई Performance डेटा उपलब्ध नहीं है।"
+              : "No topic performance data available yet.",
+            "subtle"
+          )
+        );
+        return;
+      }
+
+      items.forEach(item => {
+        const card = element("article", undefined, "insight-topic");
+
+        const top = element("div", undefined, "insight-topic-top");
+        top.append(
+          element("strong", `${item.subject} · ${item.topic}`),
+          element("span", `${item.accuracy}%`)
+        );
+
+        const track = element("div", undefined, "insight-track");
+        const fill = element("div", undefined, "insight-fill");
+        fill.style.width = `${Math.max(0, Math.min(100, item.accuracy))}%`;
+        track.appendChild(fill);
+
+        const details = element(
+          "p",
+          `${hindi() ? "प्रश्न" : "Questions"}: ${item.questions_answered} · ` +
+          `${hindi() ? "सही" : "Correct"}: ${item.correct_answers} · ` +
+          `${hindi() ? "टेस्ट" : "Tests"}: ${item.attempts}`,
+          "subtle"
+        );
+
+        card.append(top, track, details);
+        topics.appendChild(card);
+      });
+    }
+
+    function renderWeakTopics(items) {
+      weakTopics.replaceChildren();
+
+      if (!items.length) {
+        weakTopics.appendChild(
+          element(
+            "p",
+            hindi()
+              ? "अभी कोई कमजोर विषय नहीं मिला। अभ्यास जारी रखें!"
+              : "No weak topics identified yet. Keep practising!",
+            "insight-empty"
+          )
+        );
+        return;
+      }
+
+      items.forEach(item => {
+        const card = element("article", undefined, "insight-weak-card");
+
+        const details = element("div");
+        details.append(
+          element("strong", `${item.subject} · ${item.topic}`),
+          element(
+            "p",
+            `${item.accuracy}% ${hindi() ? "Accuracy" : "Accuracy"} · ` +
+            `${item.questions_answered} ${hindi() ? "प्रश्न" : "questions"}`,
+            "subtle"
+          )
+        );
+
+        const button = element(
+          "button",
+          hindi() ? "फिर अभ्यास करें" : "Practise Again"
+        );
+        button.type = "button";
+
+        button.addEventListener("click", () => {
+          form.elements.subject.value = item.subject;
+          form.elements.topic.value = item.topic;
+          form.scrollIntoView({behavior: "smooth", block: "start"});
+          form.elements.topic.focus();
+        });
+
+        card.append(details, button);
+        weakTopics.appendChild(card);
+      });
+    }
+
+    function renderRevisions(items) {
+      revisions.replaceChildren();
+
+      if (!items.length) {
+        revisions.appendChild(
+          element(
+            "p",
+            hindi()
+              ? "अभी Revision के लिए गलत प्रश्न उपलब्ध नहीं हैं।"
+              : "No incorrect answers to revise yet.",
+            "insight-empty"
+          )
+        );
+        return;
+      }
+
+      items.forEach((item, index) => {
+        const card = element("article", undefined, "insight-revision-card");
+
+        card.append(
+          element("strong", `${index + 1}. ${item.subject} · ${item.topic}`),
+          element("p", item.question),
+          element(
+            "p",
+            `${hindi() ? "सही उत्तर" : "Correct Answer"}: ${item.correct_answer}`
+          ),
+          element("p", item.explanation, "subtle")
+        );
+
+        revisions.appendChild(card);
+      });
+    }
+
+    async function loadInsights() {
+      summary.replaceChildren(
+        element(
+          "p",
+          hindi() ? "Performance लोड हो रही है…" : "Loading performance…",
+          "subtle"
+        )
+      );
+
+      try {
+        const data = await request("/api/practice/insights");
+
+        renderSummary(data.summary);
+        renderTopics(data.topics || []);
+        renderWeakTopics(data.weak_topics || []);
+        renderRevisions(data.revision_items || []);
+
+      } catch (error) {
+        summary.replaceChildren(
+          element("p", error.message, "subtle")
+        );
+      }
+    }
+
     async function loadHistory() {
       history.replaceChildren();
 
@@ -323,7 +589,11 @@
 
         if (!data.attempts.length) {
           history.appendChild(
-            element("p", "No completed practice tests yet.", "subtle")
+            element(
+              "p",
+              hindi() ? "अभी कोई टेस्ट पूरा नहीं हुआ है।" : "No completed practice tests yet.",
+              "subtle"
+            )
           );
           return;
         }
@@ -331,14 +601,12 @@
         data.attempts.forEach(item => {
           const row = element("article", undefined, "practice-history-item");
 
-          row.appendChild(element("strong", item.title));
-          row.appendChild(
+          row.append(
+            element("strong", item.title),
             element(
               "p",
               `Score: ${item.score}/${item.total_questions} · ${item.percentage}%`
-            )
-          );
-          row.appendChild(
+            ),
             element("p", item.submitted_at || "")
           );
 
@@ -350,6 +618,8 @@
       }
     }
 
+    refresh.addEventListener("click", loadInsights);
+
     form.addEventListener("submit", async event => {
       event.preventDefault();
 
@@ -357,6 +627,7 @@
       data.count = Number(data.count);
 
       generate.disabled = true;
+
       status.textContent = hindi()
         ? "आपका टेस्ट तैयार हो रहा है…"
         : "Generating your practice test…";
@@ -372,6 +643,7 @@
         );
 
         renderQuiz(response.test);
+
         status.textContent = hindi()
           ? "टेस्ट तैयार है। सभी प्रश्नों के उत्तर दें।"
           : "Your test is ready. Answer all questions.";
@@ -384,6 +656,7 @@
     });
 
     loadHistory();
+    loadInsights();
   }
 
   if (document.readyState === "loading") {
@@ -392,4 +665,4 @@
     init();
   }
 })();
-          
+                       
