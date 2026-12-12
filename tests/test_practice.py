@@ -275,4 +275,74 @@ def test_practice_generation_rejects_invalid_count(client):
 def test_practice_api_requires_login(client):
     assert client.get("/api/practice/tests").status_code == 401
     assert client.get("/api/practice/insights").status_code == 401
+
+
+def test_recommendations_for_new_student(client):
+    register_student(client, "recommendnew@example.com")
+
+    response = client.get("/api/practice/recommendations")
+
+    assert response.status_code == 200
+    data = response.json
+
+    assert data["level"] == "beginner"
+    assert data["daily_question_target"] == 5
+    assert data["summary"]["questions_answered"] == 0
+    assert len(data["study_plan"]) == 7
+    assert data["recommendations"][0]["type"] == "start"
+
+
+def test_recommendations_detect_weak_topics(
+    client, app, monkeypatch
+):
+    configure_ai(app)
+    mock_ai(monkeypatch)
+
+    register_student(client, "recommendweak@example.com")
+
+    response = generate_test(client)
+    assert response.status_code == 201
+
+    test_id = response.json["test"]["id"]
+
+    # 2 correct and 3 incorrect answers: 40% accuracy.
+    answers = {
+        "0": "B",
+        "1": "B",
+        "2": "A",
+        "3": "A",
+        "4": "A"
+    }
+
+    for _ in range(2):
+        result = client.post(
+            f"/api/practice/tests/{test_id}/submit",
+            json={"answers": answers}
+        )
+        assert result.status_code == 201
+
+    response = client.get("/api/practice/recommendations")
+
+    assert response.status_code == 200
+    data = response.json
+
+    assert data["level"] == "foundation"
+    assert data["daily_question_target"] == 10
+
+    assert len(data["weak_topics"]) == 1
+    assert data["weak_topics"][0]["accuracy"] == 40
+
+    assert data["progress"]["weak_topics_count"] == 1
+    assert len(data["study_plan"]) == 7
+
+    assert any(
+        item["type"] == "weak_topic"
+        for item in data["recommendations"]
+    )
+
+
+def test_recommendations_require_login(client):
+    response = client.get("/api/practice/recommendations")
+    assert response.status_code == 401
+    
     
