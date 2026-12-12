@@ -61,7 +61,11 @@ def mock_ai(monkeypatch, approved=True):
     import app.practice
 
     def fake_call_ai(prompt, system_message=None):
-        if "independent academic examiner" in prompt.lower():
+        # Identify the independent reviewer using its system message.
+        if (
+            system_message
+            and "independent academic reviewer" in system_message.lower()
+        ):
             if approved:
                 return {
                     "approved": True,
@@ -88,6 +92,7 @@ def mock_ai(monkeypatch, approved=True):
         "call_ai",
         fake_call_ai
     )
+    
 
 
 def generate_test(client):
