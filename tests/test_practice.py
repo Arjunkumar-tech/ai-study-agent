@@ -39,28 +39,13 @@ def sample_questions():
                 "D": str(index + 6)
             },
             "correct_answer": "B",
-            "explanation": "Add the two numbers to get the answer.",
+            "explanation": (
+                f"{index + 2} + 2 = {index + 4}."
+            ),
             "difficulty": "easy"
         })
 
     return questions
-
-
-class FakeAIResponse:
-    def raise_for_status(self):
-        pass
-
-    def json(self):
-        return {
-            "choices": [{
-                "message": {
-                    "content": json.dumps({
-                        "title": "Basic Mathematics Test",
-                        "questions": sample_questions()
-                    })
-                }
-            }]
-        }
 
 
 def configure_ai(app):
@@ -72,13 +57,36 @@ def configure_ai(app):
     )
 
 
-def mock_ai(monkeypatch):
+def mock_ai(monkeypatch, approved=True):
     import app.practice
 
+    def fake_call_ai(prompt, system_message=None):
+        if "independent academic examiner" in prompt.lower():
+            if approved:
+                return {
+                    "approved": True,
+                    "issues": []
+                }
+
+            return {
+                "approved": False,
+                "issues": [
+                    {
+                        "question_number": 4,
+                        "reason": "The supplied answer is incorrect."
+                    }
+                ]
+            }
+
+        return {
+            "title": "Basic Mathematics Test",
+            "questions": sample_questions()
+        }
+
     monkeypatch.setattr(
-        app.practice.requests,
-        "post",
-        lambda *args, **kwargs: FakeAIResponse()
+        app.practice,
+        "call_ai",
+        fake_call_ai
     )
 
 
@@ -95,7 +103,9 @@ def generate_test(client):
     )
 
 
-def test_generate_and_submit_practice_test(client, app, monkeypatch):
+def test_generate_and_submit_practice_test(
+    client, app, monkeypatch
+):
     configure_ai(app)
     mock_ai(monkeypatch)
 
@@ -128,6 +138,61 @@ def test_generate_and_submit_practice_test(client, app, monkeypatch):
     attempts = client.get("/api/practice/attempts")
     assert attempts.status_code == 200
     assert len(attempts.json["attempts"]) == 1
+
+
+def test_academic_review_rejects_invalid_test(
+    client, app, monkeypatch
+):
+    configure_ai(app)
+    mock_ai(monkeypatch, approved=False)
+
+    register_student(client, "practicereject@example.com")
+
+    response = generate_test(client)
+
+    assert response.status_code == 502
+    assert "academically valid test" in response.json["error"]
+
+    tests = client.get("/api/practice/tests")
+
+    assert tests.status_code == 200
+    assert tests.json["tests"] == []
+
+
+def test_duplicate_options_are_rejected():
+    from app.practice import validate_questions
+
+    questions = sample_questions()
+    questions[0]["options"]["D"] = questions[0]["options"]["A"]
+
+    data = {
+        "title": "Invalid Test",
+        "questions": questions
+    }
+
+    try:
+        validate_questions(data, 5)
+        assert False, "Duplicate options should be rejected."
+    except ValueError as exc:
+        assert "Duplicate answer options" in str(exc)
+
+
+def test_duplicate_questions_are_rejected():
+    from app.practice import validate_questions
+
+    questions = sample_questions()
+    questions[1]["question"] = questions[0]["question"]
+
+    data = {
+        "title": "Duplicate Test",
+        "questions": questions
+    }
+
+    try:
+        validate_questions(data, 5)
+        assert False, "Duplicate questions should be rejected."
+    except ValueError as exc:
+        assert "Duplicate questions" in str(exc)
 
 
 def test_practice_test_student_data_isolation(
@@ -179,4 +244,4 @@ def test_practice_generation_rejects_invalid_count(client):
 def test_practice_api_requires_login(client):
     response = client.get("/api/practice/tests")
     assert response.status_code == 401
-  
+    
