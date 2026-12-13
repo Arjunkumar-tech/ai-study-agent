@@ -1,3 +1,4 @@
+
 import os
 
 from flask import Flask, jsonify, request, redirect, url_for, render_template
@@ -95,6 +96,7 @@ def create_app(test_config=None):
     from app.notes import bp as notes_bp
     from app.practice import bp as practice_bp
     from app.practice_insights import bp as practice_insights_bp
+    from app.planner import bp as planner_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(students_bp)
@@ -104,6 +106,7 @@ def create_app(test_config=None):
     app.register_blueprint(notes_bp)
     app.register_blueprint(practice_bp)
     app.register_blueprint(practice_insights_bp)
+    app.register_blueprint(planner_bp)
 
     @app.get("/api/health")
     def health():
@@ -127,4 +130,4 @@ def create_app(test_config=None):
         seed_boards()
 
     return app
-                                           
+        
