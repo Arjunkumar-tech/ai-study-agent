@@ -74,6 +74,10 @@ def create_app(test_config=None):
         PracticeTest,
         PracticeAttempt
     )
+        from app.planner_models import (
+        StudyGoal,
+        StudyTask
+)
 
     @login_manager.user_loader
     def load_user(user_id):
