@@ -1,0 +1,213 @@
+
+.planner-panel {
+  border: 1px solid #dce3ff;
+  background: linear-gradient(145deg, #fff, #f8f9ff);
+}
+
+.planner-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.planner-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e3e8f2;
+  border-radius: 12px;
+}
+
+.planner-stat span {
+  color: #68738a;
+  font-size: 12px;
+}
+
+.planner-stat strong {
+  color: #28345b;
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+
+.planner-goal-message {
+  grid-column: 1 / -1;
+  padding: 13px;
+  border-radius: 10px;
+  background: #f0f3ff;
+  color: #34437d;
+  line-height: 1.6;
+}
+
+.planner-section {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid #e3e8f2;
+}
+
+.planner-section h3 {
+  margin-bottom: 8px;
+}
+
+.planner-section > p {
+  color: #68738a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.planner-goal-form,
+.planner-task-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.planner-goal-form button,
+.planner-task-form button {
+  align-self: end;
+  min-height: 44px;
+}
+
+.planner-status {
+  color: #596bdc;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 10px;
+}
+
+.planner-list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.planner-list-heading input {
+  max-width: 190px;
+}
+
+.planner-task-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 15px;
+  margin: 10px 0;
+  background: #fff;
+  border: 1px solid #e3e8f2;
+  border-radius: 12px;
+}
+
+.planner-task-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.planner-task-main input {
+  width: auto;
+  margin-top: 4px;
+}
+
+.planner-task-details {
+  min-width: 0;
+}
+
+.planner-task-details strong {
+  overflow-wrap: anywhere;
+}
+
+.planner-task-details p {
+  margin: 5px 0;
+  color: #68738a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.planner-task-details span,
+.planner-task-state {
+  color: #596bdc;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.planner-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.planner-delete {
+  padding: 8px 12px;
+  background: #9b3545;
+  font-size: 12px;
+}
+
+.planner-task-card.is-completed {
+  background: #f5faf7;
+}
+
+.planner-task-card.is-completed .planner-task-details strong {
+  text-decoration: line-through;
+  opacity: .65;
+}
+
+.planner-empty {
+  padding: 16px;
+  border-radius: 10px;
+  background: #f5f6fb;
+  color: #68738a;
+  line-height: 1.6;
+}
+
+.planner-progress-track {
+  height: 11px;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e9edf5;
+}
+
+.planner-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #596bdc;
+  transition: width .3s ease;
+}
+
+@media(max-width:700px) {
+  .planner-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media(max-width:600px) {
+  .planner-goal-form,
+  .planner-task-form {
+    grid-template-columns: 1fr;
+  }
+
+  .planner-task-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .planner-task-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .planner-stat {
+    padding: 12px;
+  }
+
+  .planner-stat strong {
+    font-size: 20px;
+  }
+}
