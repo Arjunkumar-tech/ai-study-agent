@@ -425,3 +425,90 @@ footer {
   .tool-grid { grid-template-columns: 1fr; }
   .hero-mark { display: none; }
                }
+
+/* COMPACT ACCORDION DASHBOARD */
+
+.dashboard-accordion {
+  margin: 12px 0;
+  border: 1px solid #e1e7f2;
+  border-radius: 15px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 5px 18px #1a2b4b08;
+}
+
+.dashboard-accordion-summary {
+  min-height: 62px;
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  color: #1b2b50;
+  font-weight: 750;
+  font-size: 15px;
+}
+
+.dashboard-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.dashboard-accordion-summary::marker {
+  content: "";
+}
+
+.dashboard-accordion-summary:hover {
+  background: #f7f8ff;
+}
+
+.accordion-arrow {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #eef1ff;
+  color: #4d60d7;
+  font-size: 19px;
+}
+
+.dashboard-accordion[open] .accordion-arrow {
+  transform: rotate(45deg);
+}
+
+.dashboard-accordion > .panel {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #edf0f6;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dashboard-accordion[open] > .panel {
+  padding: 20px;
+}
+
+.dashboard-accordion:not([open]) > .panel {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .dashboard-accordion {
+    margin: 9px 0;
+    border-radius: 12px;
+  }
+
+  .dashboard-accordion-summary {
+    min-height: 56px;
+    padding: 13px 14px;
+    font-size: 14px;
+  }
+
+  .dashboard-accordion[open] > .panel {
+    padding: 14px;
+  }
+}
+
