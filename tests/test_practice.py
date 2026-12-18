@@ -345,4 +345,113 @@ def test_recommendations_require_login(client):
     response = client.get("/api/practice/recommendations")
     assert response.status_code == 401
     
+def test_student_performance_analyzer_for_new_student(client):
+    register_student(client, "analyzernew@example.com")
+
+    response = client.get("/api/practice/analyzer")
+
+    assert response.status_code == 200
+
+    data = response.json
+
+    assert data["summary"]["tests_completed"] == 0
+    assert data["summary"]["questions_answered"] == 0
+    assert data["summary"]["overall_accuracy"] == 0
+    assert data["summary"]["performance_level"] == "not_started"
+
+    assert data["subjects"] == []
+    assert data["topics"] == []
+    assert data["strong_topics"] == []
+    assert data["weak_topics"] == []
+
+
+def test_student_performance_analyzer_calculates_accuracy(
+    client, app, monkeypatch
+):
+    configure_ai(app)
+    mock_ai(monkeypatch)
+
+    register_student(client, "analyzercalc@example.com")
+
+    response = generate_test(client)
+    assert response.status_code == 201
+
+    test_id = response.json["test"]["id"]
+
+    result = client.post(
+        f"/api/practice/tests/{test_id}/submit",
+        json={
+            "answers": {
+                "0": "B",
+                "1": "B",
+                "2": "A",
+                "3": "A",
+                "4": "A"
+            }
+        }
+    )
+
+    assert result.status_code == 201
+
+    response = client.get("/api/practice/analyzer")
+
+    assert response.status_code == 200
+
+    data = response.json
+
+    assert data["summary"]["tests_completed"] == 1
+    assert data["summary"]["questions_answered"] == 5
+    assert data["summary"]["correct_answers"] == 2
+    assert data["summary"]["wrong_answers"] == 3
+    assert data["summary"]["overall_accuracy"] == 40
+
+    assert data["summary"]["performance_level"] == "foundation"
+
+    assert len(data["subjects"]) == 1
+    assert data["subjects"][0]["subject"] == "Mathematics"
+    assert data["subjects"][0]["accuracy"] == 40
+
+    assert len(data["weak_topics"]) == 1
+    assert data["weak_topics"][0]["topic"] == "Basic Addition"
+
+    assert len(data["mistake_analysis"]["recent_mistakes"]) == 3
+
+
+def test_student_performance_analyzer_requires_login(client):
+    response = client.get("/api/practice/analyzer")
+    assert response.status_code == 401
+
+
+def test_student_performance_analyzer_data_isolation(
+    client, app, monkeypatch
+):
+    configure_ai(app)
+    mock_ai(monkeypatch)
+
+    register_student(client, "analyzerowner@example.com")
+
+    response = generate_test(client)
+    assert response.status_code == 201
+
+    test_id = response.json["test"]["id"]
+
+    result = client.post(
+        f"/api/practice/tests/{test_id}/submit",
+        json={"answers": {str(i): "B" for i in range(5)}}
+    )
+    assert result.status_code == 201
+
+    client.post("/api/auth/logout")
+
+    register_student(client, "analyzerother@example.com")
+
+    response = client.get("/api/practice/analyzer")
+
+    assert response.status_code == 200
+    assert response.json["summary"]["tests_completed"] == 0
+    assert response.json["subjects"] == []
+    assert response.json["topics"] == []
+    assert response.json["strong_topics"] == []
+    assert response.json["weak_topics"] == []
+    
     
